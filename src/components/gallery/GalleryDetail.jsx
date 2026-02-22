@@ -2,6 +2,7 @@ import { Layers, CheckCircle2 } from 'lucide-react';
 import { getColor, getInputOutputColors } from '../../utils/colorUtils';
 import { cleanName } from '../../utils/constants';
 import { ImageStage } from './ImageStage';
+import { getFontSizeClass } from '../../utils/fontSizeUtils';
 import { useMemo } from 'react';
 
 export const GalleryDetail = ({ 
@@ -13,7 +14,8 @@ export const GalleryDetail = ({
   paletteName, 
   imageFitMode, 
   setImageFitMode,
-  selectedIds
+  selectedIds,
+  fontSizeScheme
 }) => {
   const ioColors = useMemo(() => getInputOutputColors(paletteName), [paletteName]);
 
@@ -41,14 +43,14 @@ export const GalleryDetail = ({
       <div className="shrink-0 h-[40%] overflow-y-auto custom-scrollbar p-6 bg-white border-t border-zinc-100">
         <div className="flex items-center gap-3 pb-3 mb-6 border-b border-zinc-100">
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold text-zinc-900 font-mono tracking-tighter">#{activeGalleryItem.id}</span>
+            <span className={`font-bold text-zinc-900 font-mono tracking-tighter ${getFontSizeClass(fontSizeScheme, 'header')}`}>#{activeGalleryItem.id}</span>
             {selectedIds.has(activeGalleryItem.id) && (
               <CheckCircle2 size={16} className="text-cyan-600" />
             )}
           </div>
           <div className="w-px h-6 bg-zinc-300"></div>
           {activeImgCol && activeGalleryItem[activeImgCol] && (
-            <span className="text-base font-mono font-bold text-zinc-800 truncate max-w-xs" title={activeGalleryItem[`_imgName_${activeImgCol}`] || activeGalleryItem[activeImgCol].split('/').pop()}>
+            <span className={`font-mono font-bold text-zinc-800 truncate max-w-xs ${getFontSizeClass(fontSizeScheme, 'values')}`} title={activeGalleryItem[`_imgName_${activeImgCol}`] || activeGalleryItem[activeImgCol].split('/').pop()}>
               {activeGalleryItem[`_imgName_${activeImgCol}`] || activeGalleryItem[activeImgCol].split('/').pop()}
             </span>
           )}
@@ -56,9 +58,9 @@ export const GalleryDetail = ({
 
         <div className="grid grid-cols-2 gap-x-16 gap-y-8">
           <div className="space-y-2">
-            <h4 className="text-[10px] font-bold uppercase tracking-widest mb-3 border-b pb-2" style={{ color: ioColors.input, borderColor: ioColors.inputLight }}>Inputs</h4>
+            <h4 className={`font-bold uppercase tracking-widest mb-3 border-b pb-2 ${getFontSizeClass(fontSizeScheme, 'labels')}`} style={{ color: ioColors.input, borderColor: ioColors.inputLight }}>Inputs</h4>
             {columns.in.map(col => (
-              <div key={col} className="flex justify-between items-center text-xs py-0.5 group">
+              <div key={col} className={`flex justify-between items-center py-0.5 group ${getFontSizeClass(fontSizeScheme, 'table')}`}>
                 <span className="group-hover:opacity-70 transition-colors" style={{ color: ioColors.input }}>{cleanName(col)}</span>
                 <span className="font-mono font-bold" style={{ color: ioColors.input }}>{activeGalleryItem[col]}</span>
               </div>
@@ -66,9 +68,9 @@ export const GalleryDetail = ({
           </div>
 
           <div className="space-y-2">
-            <h4 className="text-[10px] font-bold uppercase tracking-widest mb-3 border-b pb-2" style={{ color: ioColors.output, borderColor: ioColors.outputLight }}>Outputs</h4>
+            <h4 className={`font-bold uppercase tracking-widest mb-3 border-b pb-2 ${getFontSizeClass(fontSizeScheme, 'labels')}`} style={{ color: ioColors.output, borderColor: ioColors.outputLight }}>Outputs</h4>
             {columns.out.map(col => (
-              <div key={col} className="flex justify-between items-center text-xs py-0.5 group">
+              <div key={col} className={`flex justify-between items-center py-0.5 group ${getFontSizeClass(fontSizeScheme, 'table')}`}>
                 <span className="group-hover:opacity-70 transition-colors" style={{ color: ioColors.output }}>{cleanName(col)}</span>
                 <span 
                   className="font-mono font-bold"

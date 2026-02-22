@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { getFontSizeClass } from '../../utils/fontSizeUtils';
 
-export const Pagination = ({ currentPage, totalPages, onPageChange, totalItems, itemsPerPage }) => {
+export const Pagination = ({ currentPage, totalPages, onPageChange, totalItems, itemsPerPage, fontSizeScheme }) => {
   if (totalPages <= 1) return null;
 
   const startItem = (currentPage - 1) * itemsPerPage + 1;
@@ -8,7 +9,7 @@ export const Pagination = ({ currentPage, totalPages, onPageChange, totalItems, 
 
   return (
     <div className="flex items-center justify-between px-4 py-2 bg-zinc-50 border-t border-zinc-200">
-      <div className="text-[10px] text-zinc-500 font-medium">
+      <div className={`${getFontSizeClass(fontSizeScheme, 'pagination')} text-zinc-500 font-medium`}>
         Showing {startItem}-{endItem} of {totalItems}
       </div>
       <div className="flex items-center gap-1">
@@ -26,9 +27,9 @@ export const Pagination = ({ currentPage, totalPages, onPageChange, totalItems, 
         </button>
         
         <div className="flex items-center gap-1 px-2">
-          <span className="text-xs font-semibold text-zinc-700">{currentPage}</span>
-          <span className="text-xs text-zinc-400">/</span>
-          <span className="text-xs font-medium text-zinc-500">{totalPages}</span>
+          <span className={`font-semibold text-zinc-700 ${getFontSizeClass(fontSizeScheme, 'pagination')}`}>{currentPage}</span>
+          <span className={getFontSizeClass(fontSizeScheme, 'pagination')}>/</span>
+          <span className={`font-medium text-zinc-500 ${getFontSizeClass(fontSizeScheme, 'pagination')}`}>{totalPages}</span>
         </div>
         
         <button

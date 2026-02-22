@@ -4,6 +4,7 @@ import { Header } from './components/layout/Header';
 import { ErrorMessage } from './components/layout/ErrorMessage';
 import { DocsModal } from './components/ui/DocsModal';
 import { EmptyState } from './components/ui/EmptyState';
+import { FontSizeControl } from './components/ui/FontSizeControl';
 import { ParallelCoordinates } from './components/visualization/ParallelCoordinates';
 import { InteractiveTable } from './components/visualization/InteractiveTable';
 import { GalleryGrid } from './components/gallery/GalleryGrid';
@@ -15,6 +16,7 @@ import { useSelection } from './hooks/useSelection';
 import { useDragOrder } from './hooks/useDragOrder';
 import { loadJSZip } from './utils/fileUtils';
 import { cleanName } from './utils/constants';
+import { getFontSizeClass } from './utils/fontSizeUtils';
 import { Images, BarChart3, Table, GripVertical } from 'lucide-react';
 
 export default function App() {
@@ -28,6 +30,8 @@ export default function App() {
   const [imageFitMode, setImageFitMode] = useState('contain');
   const [galleryPage, setGalleryPage] = useState(1);
   const [tablePage, setTablePage] = useState(1);
+  const [galleryItemsPerPage, setGalleryItemsPerPage] = useState(50);
+  const [fontSizeScheme, setFontSizeScheme] = useState('medium');
   const itemsPerPage = 50;
 
   const {
@@ -99,12 +103,12 @@ export default function App() {
     if (galleryActiveId && sortedData.length > 0) {
       const index = sortedData.findIndex(d => d.id === galleryActiveId);
       if (index !== -1) {
-        const newPage = Math.ceil((index + 1) / itemsPerPage);
+        const newPage = Math.ceil((index + 1) / galleryItemsPerPage);
         console.log('画廊跳转信息:', { galleryActiveId, index, newPage, totalItems: sortedData.length });
         setGalleryPage(newPage);
       }
     }
-  }, [galleryActiveIdKey, galleryActiveId, sortedData, itemsPerPage]);
+  }, [galleryActiveIdKey, galleryActiveId, sortedData, galleryItemsPerPage]);
 
   return (
     <>
@@ -128,7 +132,7 @@ export default function App() {
         <DocsModal visible={showDocs} onClose={() => setShowDocs(false)} />
 
         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-zinc-50">
-          <div className="w-[80%] mx-auto flex flex-col py-6">
+          <div className="w-[95%] mx-auto flex flex-col py-6">
             <div className="bg-white rounded-xl shadow-lg overflow-hidden pb-6">
               {viewSource === 'uploaded' && data.length === 0 ? (
                 <EmptyState 
@@ -172,6 +176,8 @@ export default function App() {
                             setPaletteName={setPaletteName}
                             setLegendPosition={setLegendPosition}
                             resetAllFilters={resetAllFilters}
+                            fontSizeScheme={fontSizeScheme}
+                            setFontSizeScheme={setFontSizeScheme}
                             onExport={async (format) => {
                               const svgElement = document.querySelector('svg.overflow-visible.shrink-0');
                               if (!svgElement) return;
@@ -208,6 +214,8 @@ export default function App() {
                             itemsPerPage={itemsPerPage}
                             onPageChange={setTablePage}
                             paletteName={paletteName}
+                            fontSizeScheme={fontSizeScheme}
+                            setFontSizeScheme={setFontSizeScheme}
                           />
                         </div>
                       );
@@ -230,22 +238,22 @@ export default function App() {
                               <div className="flex items-center gap-2 text-zinc-700 cursor-grab active:cursor-grabbing">
                                 <GripVertical size={14} className="text-zinc-400" />
                                 <Images size={16} strokeWidth={2} className="mt-0.5" />
-                                <h3 className="text-xs font-semibold uppercase tracking-wider">Visual Gallery</h3>
+                                <h3 className={`font-semibold uppercase tracking-wider ${getFontSizeClass(fontSizeScheme, 'header')}`}>Visual Gallery</h3>
                               </div>
                               {sortConfig.length > 0 && (
                                 <div className="flex flex-wrap gap-2 items-center border-l border-zinc-200 pl-4">
-                                  <span className="text-[10px] font-medium text-zinc-400 uppercase">Active Sorts</span>
+                                  <span className={`font-medium text-zinc-400 uppercase ${getFontSizeClass(fontSizeScheme, 'labels')}`}>Active Sorts</span>
                                   {sortConfig.map((sc, idx) => (
                                     <button 
                                       key={sc.key}
                                       onClick={() => handleSort(sc.key)} 
-                                      className="flex items-center gap-1 px-2 py-0.5 bg-zinc-50 text-zinc-700 rounded-full border border-zinc-200 text-[10px] hover:bg-zinc-100 transition-colors"
+                                      className={`flex items-center gap-1 px-2 py-0.5 bg-zinc-50 text-zinc-700 rounded-full border border-zinc-200 hover:bg-zinc-100 transition-colors ${getFontSizeClass(fontSizeScheme, 'labels')}`}
                                       title="Toggle or remove"
                                     >
                                       <span className="font-medium">{idx + 1}. {cleanName(sc.key)}</span>
                                     </button>
                                   ))}
-                                  <button onClick={clearSorts} className="text-[10px] text-zinc-400 hover:text-red-500 hover:underline">Clear</button>
+                                  <button onClick={clearSorts} className={`text-zinc-400 hover:text-red-500 hover:underline ${getFontSizeClass(fontSizeScheme, 'labels')}`}>Clear</button>
                                 </div>
                               )}
                             </div>
@@ -253,12 +261,12 @@ export default function App() {
                             <div className="flex items-center gap-3">
                               {columns.img.length > 0 ? (
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[10px] font-medium text-zinc-400 uppercase">Source</span>
+                                  <span className={`font-medium text-zinc-400 uppercase ${getFontSizeClass(fontSizeScheme, 'labels')}`}>Source</span>
                                   <div className="relative">
                                     <select 
                                       value={activeImgCol || ''} 
                                       onChange={(e) => setActiveImgCol(e.target.value)}
-                                      className="text-xs appearance-none bg-zinc-50 border border-zinc-200 rounded-sm pl-2 pr-8 py-1 focus:outline-none focus:border-zinc-400 cursor-pointer text-zinc-700"
+                                      className={`appearance-none bg-zinc-50 border border-zinc-200 rounded-sm pl-2 pr-8 py-1 focus:outline-none focus:border-zinc-400 cursor-pointer text-zinc-700 ${getFontSizeClass(fontSizeScheme, 'table')}`}
                                     >
                                       {columns.img.map(col => (
                                         <option key={col} value={col}>{col.replace('img:', '').replace(/_/g, ' ')}</option>
@@ -269,11 +277,12 @@ export default function App() {
                               ) : (
                                 <span className="text-xs text-zinc-400 italic">No image data</span>
                               )}
+                              <FontSizeControl fontSizeScheme={fontSizeScheme} onChange={setFontSizeScheme} />
                             </div>
                           </div>
                           
                           <div className="flex flex-1 overflow-hidden">
-                            <div className="w-1/3 border-r border-zinc-100 bg-zinc-50/50 overflow-hidden flex flex-col">
+                            <div className="border-r border-zinc-100 bg-zinc-50/50 overflow-hidden flex flex-col" style={{ width: '60%' }}>
                               <GalleryGrid 
                                 sortedData={sortedData}
                                 galleryActiveId={galleryActiveId}
@@ -285,12 +294,14 @@ export default function App() {
                                 ranges={ranges}
                                 paletteName={paletteName}
                                 currentPage={galleryPage}
-                                itemsPerPage={itemsPerPage}
+                                itemsPerPage={galleryItemsPerPage}
                                 onPageChange={setGalleryPage}
+                                onItemsPerPageChange={setGalleryItemsPerPage}
+                                fontSizeScheme={fontSizeScheme}
                               />
                             </div>
 
-                            <div className="w-2/3 h-full bg-white flex flex-col overflow-hidden">
+                            <div className="h-full bg-white flex flex-col overflow-hidden" style={{ width: '40%' }}>
                               <GalleryDetail 
                                 activeGalleryItem={activeGalleryItem}
                                 activeImgCol={activeImgCol}
@@ -301,6 +312,7 @@ export default function App() {
                                 imageFitMode={imageFitMode}
                                 setImageFitMode={setImageFitMode}
                                 selectedIds={selectedIds}
+                                fontSizeScheme={fontSizeScheme}
                               />
                             </div>
                           </div>

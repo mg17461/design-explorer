@@ -2,9 +2,11 @@ import { XCircle, ArrowUpDown, ArrowUp, ArrowDown, Table2, GripVertical } from '
 import { cleanName } from '../../utils/constants';
 import { Pagination } from '../ui/Pagination';
 import { getInputOutputColors } from '../../utils/colorUtils';
+import { FontSizeControl } from '../ui/FontSizeControl';
+import { getFontSizeClass } from '../../utils/fontSizeUtils';
 import { useEffect, useRef, useMemo } from 'react';
 
-export const InteractiveTable = ({ data, columns, selectedIds, onRowToggle, onClearSelection, sortConfig, onSort, onClearSorts, currentPage, itemsPerPage, onPageChange, paletteName }) => {
+export const InteractiveTable = ({ data, columns, selectedIds, onRowToggle, onClearSelection, sortConfig, onSort, onClearSorts, currentPage, itemsPerPage, onPageChange, paletteName, fontSizeScheme, setFontSizeScheme }) => {
   const tableBodyRef = useRef(null);
   const tableContainerRef = useRef(null);
   
@@ -68,24 +70,25 @@ export const InteractiveTable = ({ data, columns, selectedIds, onRowToggle, onCl
           </div>
           <div className="flex gap-3">
             {selectedIds.size > 0 && (
-              <button onClick={onClearSelection} className="flex items-center gap-1 text-[10px] text-cyan-600 hover:text-cyan-700 font-medium transition-colors">
+              <button onClick={onClearSelection} className={`flex items-center gap-1 text-cyan-600 hover:text-cyan-700 font-medium transition-colors ${getFontSizeClass(fontSizeScheme, 'labels')}`}>
                 <XCircle size={10} /> Clear Selection
               </button>
             )}
             {sortConfig.length > 0 && (
-              <button onClick={onClearSorts} className="flex items-center gap-1 text-[10px] text-red-500 hover:text-red-600 font-medium transition-colors">
+              <button onClick={onClearSorts} className={`flex items-center gap-1 text-red-500 hover:text-red-600 font-medium transition-colors ${getFontSizeClass(fontSizeScheme, 'labels')}`}>
                 Reset Sort
               </button>
             )}
           </div>
+          <FontSizeControl fontSizeScheme={fontSizeScheme} onChange={setFontSizeScheme} />
         </div>
       </div>
       
       <div ref={tableContainerRef} className="overflow-auto h-48 sm:h-56 lg:h-64 custom-scrollbar bg-white">
-        <table className="w-full text-xs text-left border-collapse">
+        <table className={`w-full text-left border-collapse ${getFontSizeClass(fontSizeScheme, 'table')}`}>
           <thead className="text-zinc-500 bg-white sticky top-0 shadow-sm z-10">
             <tr>
-              <th className="px-4 py-2 border-b border-zinc-100 bg-zinc-50/80 w-16 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">ID</th>
+              <th className="px-4 py-2 border-b border-zinc-100 bg-zinc-50/80 w-16 font-semibold uppercase tracking-wider text-zinc-400">ID</th>
               {columns.in.map(c => (
                 <th key={c} className="px-4 py-2 border-b border-zinc-100 cursor-pointer hover:opacity-80 transition-colors select-none group" style={{ backgroundColor: ioColors.inputLight }} onClick={() => onSort(c)}>
                   <div className="flex items-center font-medium group-hover:opacity-70" style={{ color: ioColors.input }}>{cleanName(c)} {getSortIcon(c)}</div>
@@ -106,7 +109,7 @@ export const InteractiveTable = ({ data, columns, selectedIds, onRowToggle, onCl
                   className={`cursor-pointer transition-all duration-150 border-l-4
                   ${isSelected ? 'bg-cyan-100 border-l-cyan-500 shadow-sm' : 'bg-white border-l-transparent hover:bg-zinc-50 hover:border-l-zinc-300'}`}
                 >
-                  <td className="px-4 py-1.5 font-mono text-[10px] text-zinc-400">
+                  <td className="px-4 py-1.5 font-mono text-zinc-400">
                     <div className="flex items-center gap-2">
                       {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-cyan-500" />}
                       #{row.id}
@@ -127,6 +130,7 @@ export const InteractiveTable = ({ data, columns, selectedIds, onRowToggle, onCl
         onPageChange={onPageChange}
         totalItems={data.length}
         itemsPerPage={itemsPerPage}
+        fontSizeScheme={fontSizeScheme}
       />
     </div>
   );

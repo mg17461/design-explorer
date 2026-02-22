@@ -4,13 +4,15 @@ import { getColor, PALETTE_NAMES, getInputOutputColors } from '../../utils/color
 import { cleanName } from '../../utils/constants';
 import { LegendBar } from '../ui/LegendBar';
 import { ExportService } from '../../services/ExportService';
+import { FontSizeControl } from '../ui/FontSizeControl';
+import { getFontSizeClass } from '../../utils/fontSizeUtils';
 
 export const ParallelCoordinates = ({ 
   data, filteredData, columns, numericCols, stringCols, ranges, filters, selectedIds, 
   colorBy, paletteName, legendPosition, showTextCols, setShowTextCols,
   onAddFilter, onRemoveFilter, onClearColumnFilter,
   setColorBy, setPaletteName, setLegendPosition,
-  resetAllFilters, onExport
+  resetAllFilters, onExport, fontSizeScheme, setFontSizeScheme
 }) => {
   const svgRef = useRef(null);
   const chartContainerRef = useRef(null);
@@ -22,6 +24,27 @@ export const ParallelCoordinates = ({
 
   const stringColsList = stringCols || [];
   const numericColsList = numericCols || [];
+  
+  const getSvgFontSize = (type) => {
+    const sizes = {
+      small: { label: '9px', value: '10px', header: '10px' },
+      medium: { label: '10px', value: '12px', header: '11px' },
+      large: { label: '11px', value: '14px', header: '12px' }
+    };
+    return sizes[fontSizeScheme]?.[type] || sizes.medium[type];
+  };
+  
+  const getTruncatedText = (text, type) => {
+    const maxLengths = {
+      small: { header: 18, label: 12 },
+      medium: { header: 20, label: 14 },
+      large: { header: 22, label: 16 }
+    };
+    const maxLen = maxLengths[fontSizeScheme]?.[type] || maxLengths.medium[type];
+    
+    if (!text || text.length <= maxLen) return text;
+    return text.substr(0, maxLen - 2) + '...';
+  };
   
   const displayCols = showTextCols 
     ? [...columns.in, ...columns.out].filter(col => 
@@ -39,7 +62,7 @@ export const ParallelCoordinates = ({
     }
   }, []);
 
-  const legendThickness = 80; 
+  const legendThickness = 100; 
   const isLegendVertical = legendPosition === 'left' || legendPosition === 'right';
   const chartWidth = isLegendVertical ? containerWidth - legendThickness : containerWidth;
   const legendHeight = chartHeight + 40;
@@ -207,7 +230,16 @@ export const ParallelCoordinates = ({
   if (allCols.length === 0) return null;
 
   const legendElement = colorBy && ranges[colorBy] ? (
-    <div style={{ width: isLegendVertical ? legendThickness : '100%', height: isLegendVertical ? legendHeight : 50 }} className="shrink-0 border-zinc-100">
+    <div 
+      style={{ 
+        width: isLegendVertical ? legendThickness : '100%', 
+        height: isLegendVertical ? legendHeight : 50,
+        margin: isLegendVertical 
+          ? legendPosition === 'left' ? '0 20px 0 0' : '0 0 0 20px'
+          : legendPosition === 'top' ? '0 0 20px 0' : '20px 0 0 0'
+      }} 
+      className="shrink-0 border-zinc-100"
+    >
       <LegendBar min={ranges[colorBy].min} max={ranges[colorBy].max} paletteName={paletteName} position={legendPosition} />
     </div>
   ) : null;
@@ -219,21 +251,21 @@ export const ParallelCoordinates = ({
           <div className="flex items-center gap-2 text-zinc-700 -mt-0.5 cursor-grab active:cursor-grabbing">
             <GripVertical size={14} className="text-zinc-400" />
             <BarChart3 size={16} strokeWidth={2} className="mt-0.5" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider">Parallel Coordinates</h3>
+            <h3 className={`font-semibold uppercase tracking-wider ${getFontSizeClass(fontSizeScheme, 'header')}`}>Parallel Coordinates</h3>
           </div>
           <div className="h-4 w-px bg-zinc-200"></div>
           <div className="relative export-menu-container">
             <button 
               onClick={() => setShowExportMenu(!showExportMenu)}
-              className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded-sm transition-colors"
+              className={`flex items-center gap-1.5 px-2 py-1 font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded-sm transition-colors ${getFontSizeClass(fontSizeScheme, 'table')}`}
             >
               <Download size={14} />
               Export
             </button>
             {showExportMenu && (
               <div className="absolute left-0 top-full mt-1 bg-white border border-zinc-200 rounded-sm shadow-lg z-30 min-w-[80px]">
-                <button onClick={() => handleExportClick('png')} className="w-full px-3 py-1.5 text-left text-xs text-zinc-700 hover:bg-zinc-50 transition-colors">PNG</button>
-                <button onClick={() => handleExportClick('jpg')} className="w-full px-3 py-1.5 text-left text-xs text-zinc-700 hover:bg-zinc-50 transition-colors">JPG</button>
+                <button onClick={() => handleExportClick('png')} className={`w-full px-3 py-1.5 text-left text-zinc-700 hover:bg-zinc-50 transition-colors ${getFontSizeClass(fontSizeScheme, 'table')}`}>PNG</button>
+                <button onClick={() => handleExportClick('jpg')} className={`w-full px-3 py-1.5 text-left text-zinc-700 hover:bg-zinc-50 transition-colors ${getFontSizeClass(fontSizeScheme, 'table')}`}>JPG</button>
               </div>
             )}
           </div>
@@ -242,11 +274,11 @@ export const ParallelCoordinates = ({
 
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-medium text-zinc-500 uppercase">Color</span>
+              <span className={`font-medium text-zinc-500 uppercase ${getFontSizeClass(fontSizeScheme, 'labels')}`}>Color</span>
               <select 
                 value={colorBy} 
                 onChange={(e) => setColorBy(e.target.value)}
-                className="text-[10px] border border-zinc-200 rounded-sm px-2 py-0.5 bg-white focus:outline-none focus:border-zinc-400 text-zinc-700"
+                className={`border border-zinc-200 rounded-sm px-2 py-0.5 bg-white focus:outline-none focus:border-zinc-400 text-zinc-700 ${getFontSizeClass(fontSizeScheme, 'labels')}`}
               >
                 <optgroup label="Inputs">
                   {columns.in.map(col => <option key={col} value={col}>{cleanName(col)}</option>)}
@@ -258,22 +290,22 @@ export const ParallelCoordinates = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-medium text-zinc-500 uppercase">Palette</span>
+              <span className={`font-medium text-zinc-500 uppercase ${getFontSizeClass(fontSizeScheme, 'labels')}`}>Palette</span>
               <select 
                 value={paletteName} 
                 onChange={(e) => setPaletteName(e.target.value)}
-                className="text-[10px] border border-zinc-200 rounded-sm px-2 py-0.5 bg-white focus:outline-none focus:border-zinc-400 text-zinc-700"
+                className={`border border-zinc-200 rounded-sm px-2 py-0.5 bg-white focus:outline-none focus:border-zinc-400 text-zinc-700 ${getFontSizeClass(fontSizeScheme, 'labels')}`}
               >
                 {Object.keys(PALETTE_NAMES).map(key => <option key={key} value={key}>{PALETTE_NAMES[key]}</option>)}
               </select>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-medium text-zinc-500 uppercase">Legend</span>
+              <span className={`font-medium text-zinc-500 uppercase ${getFontSizeClass(fontSizeScheme, 'labels')}`}>Legend</span>
               <select 
                 value={legendPosition} 
                 onChange={(e) => setLegendPosition(e.target.value)}
-                className="text-[10px] border border-zinc-200 rounded-sm px-2 py-0.5 bg-white focus:outline-none focus:border-zinc-400 text-zinc-700"
+                className={`border border-zinc-200 rounded-sm px-2 py-0.5 bg-white focus:outline-none focus:border-zinc-400 text-zinc-700 ${getFontSizeClass(fontSizeScheme, 'labels')}`}
               >
                 <option value="top">Top</option>
                 <option value="bottom">Bottom</option>
@@ -286,11 +318,11 @@ export const ParallelCoordinates = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowTextCols(!showTextCols)}
-                  className={`flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-medium rounded-sm transition-colors ${
+                  className={`flex items-center gap-1.5 px-2 py-0.5 font-medium rounded-sm transition-colors ${
                     showTextCols 
                       ? 'bg-cyan-100 text-cyan-700 border border-cyan-200' 
                       : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-50'
-                  }`}
+                  } ${getFontSizeClass(fontSizeScheme, 'labels')}`}
                   title="Toggle text columns visibility"
                 >
                   <Type size={12} />
@@ -298,13 +330,15 @@ export const ParallelCoordinates = ({
                 </button>
               </div>
             )}
+
+            <FontSizeControl fontSizeScheme={fontSizeScheme} onChange={setFontSizeScheme} />
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <span className="block text-xl font-bold text-zinc-900 leading-none">{filteredData.length}</span>
-            <span className="text-[10px] text-zinc-400 uppercase font-medium">Items</span>
+            <span className={`block font-bold text-zinc-900 leading-none ${getFontSizeClass(fontSizeScheme, 'header')}`}>{filteredData.length}</span>
+            <span className={`text-zinc-400 uppercase font-medium ${getFontSizeClass(fontSizeScheme, 'labels')}`}>Items</span>
           </div>
           {Object.keys(filters).length > 0 && (
             <button onClick={resetAllFilters} className="p-2 text-zinc-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors" title="Clear Filters">
@@ -363,10 +397,13 @@ export const ParallelCoordinates = ({
                   x={x} 
                   y={padding.top - 30} 
                   textAnchor="middle" 
-                  className="text-[10px] font-bold uppercase tracking-wider"
-                  style={{ fill: colFilters.length > 0 ? '#0891b2' : colColor }}
+                  className="font-bold uppercase tracking-wider pointer-events-none"
+                  style={{ 
+                    fill: colFilters.length > 0 ? '#0891b2' : colColor,
+                    fontSize: getSvgFontSize('header')
+                  }}
                 >
-                  {cleanName(col).length > 12 ? cleanName(col).substr(0, 10) + '..' : cleanName(col)}
+                  {getTruncatedText(cleanName(col), 'header')}
                   <title>{cleanName(col)}</title>
                 </text>
                 {isStringCol && stringMap ? (
@@ -377,11 +414,14 @@ export const ParallelCoordinates = ({
                         x={x} 
                         y={getStringY(val, col)} 
                         textAnchor="middle" 
-                        className="text-[9px] pointer-events-none"
-                        style={{ fill: colColor }}
+                        className="pointer-events-none"
+                        style={{ 
+                          fill: colColor,
+                          fontSize: getSvgFontSize('label')
+                        }}
                         dy="0.3em"
                       >
-                        {String(val).length > 8 ? String(val).substr(0, 6) + '..' : String(val)}
+                        {getTruncatedText(String(val), 'label')}
                         <title>{String(val)}</title>
                       </text>
                     ))}
@@ -400,8 +440,8 @@ export const ParallelCoordinates = ({
                   </>
                 ) : (
                   <>
-                    <text x={x} y={chartHeight - padding.bottom + 15} textAnchor="middle" className="text-[12.5px] font-mono pointer-events-none" style={{ fill: colColor }}>{range?.min?.toFixed(1)}</text>
-                    <text x={x} y={padding.top - 5} textAnchor="middle" className="text-[12.5px] font-mono pointer-events-none" style={{ fill: colColor }}>{range?.max?.toFixed(1)}</text>
+                    <text x={x} y={chartHeight - padding.bottom + 15} textAnchor="middle" className="font-mono pointer-events-none" style={{ fill: colColor, fontSize: getSvgFontSize('value') }}>{range?.min?.toFixed(1)}</text>
+                    <text x={x} y={padding.top - 5} textAnchor="middle" className="font-mono pointer-events-none" style={{ fill: colColor, fontSize: getSvgFontSize('value') }}>{range?.max?.toFixed(1)}</text>
                   </>
                 )}
                 {colFilters.map((filter, idx) => {
