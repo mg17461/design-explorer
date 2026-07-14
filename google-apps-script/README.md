@@ -9,11 +9,16 @@ Clients do not need an API key. They only open the Design Explorer link.
 1. Go to https://script.google.com/
 2. Create a new project.
 3. Paste the contents of `drive-folder-helper.gs` into `Code.gs`.
-4. Click **Deploy** -> **New deployment**.
-5. Choose **Web app**.
-6. Set **Execute as** to **Me**.
-7. Set **Who has access** to **Anyone**.
-8. Deploy and copy the Web app URL.
+4. Create a Google Drive folder called something like **Design Explorer Published Projects**.
+5. Put only project folders that are safe to publish inside that parent folder.
+6. Copy the parent folder ID and set `ALLOWED_PARENT_FOLDER_ID` in the script.
+7. Click **Deploy** -> **New deployment**.
+8. Choose **Web app**.
+9. Set **Execute as** to **Me**.
+10. Set **Who has access** to **Anyone**.
+11. Deploy and copy the Web app URL.
+
+Do not leave both `ALLOWED_PARENT_FOLDER_ID` and `ALLOWED_FOLDER_IDS` blank in production. The helper runs as you, so this guard is what prevents arbitrary folder IDs from being read through the helper.
 
 ## Usage
 

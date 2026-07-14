@@ -1,7 +1,12 @@
 const IMAGE_SIZE = 'w2000';
-// Optional safety guard. Leave blank to allow any folder the script owner can access.
-// Set this to a Google Drive folder ID to only allow projects inside that parent folder.
+// Security guard. For production, do NOT leave both values blank.
+// Recommended: create a "Design Explorer Published Projects" Drive folder,
+// put shareable project folders inside it, then set ALLOWED_PARENT_FOLDER_ID.
 const ALLOWED_PARENT_FOLDER_ID = '';
+// Optional: allow specific project folder IDs directly.
+const ALLOWED_FOLDER_IDS = [
+  // '1420993Miu6AFCpblV5l5Z2pW7H_pUTEe'
+];
 
 function doGet(event) {
   const callback = String(event.parameter.callback || '').trim();
@@ -52,7 +57,16 @@ function doGet(event) {
 }
 
 function assertFolderAllowed_(folder) {
-  if (!ALLOWED_PARENT_FOLDER_ID) return;
+  const folderId = folder.getId();
+  const explicitIds = ALLOWED_FOLDER_IDS.filter(Boolean);
+
+  if (explicitIds.includes(folderId)) return;
+  if (!ALLOWED_PARENT_FOLDER_ID && explicitIds.length === 0) {
+    throw new Error('Drive helper is not configured with an allowed parent folder or allowed project folder.');
+  }
+  if (!ALLOWED_PARENT_FOLDER_ID) {
+    throw new Error('This folder is not on the allowed project folder list.');
+  }
 
   const parents = folder.getParents();
   while (parents.hasNext()) {
