@@ -5,6 +5,7 @@ import { ErrorMessage } from './components/layout/ErrorMessage';
 import { DocsModal } from './components/ui/DocsModal';
 import { EmptyState } from './components/ui/EmptyState';
 import { FontSizeControl } from './components/ui/FontSizeControl';
+import { LoadingState } from './components/ui/LoadingState';
 import { ParallelCoordinates } from './components/visualization/ParallelCoordinates';
 import { InteractiveTable } from './components/visualization/InteractiveTable';
 import { GalleryGrid } from './components/gallery/GalleryGrid';
@@ -58,6 +59,7 @@ export default function App() {
     handleFileUpload,
     handleFileDrop,
     loadDatasetFromUrl,
+    loadDatasetFromDriveFolder,
     currentViewDatasets
   } = useDataset();
 
@@ -124,8 +126,8 @@ export default function App() {
           setActiveDatasetId={setActiveDatasetId}
           currentViewDatasets={currentViewDatasets}
           loading={loading}
-          handleFileUpload={handleFileUpload}
           loadDatasetFromUrl={loadDatasetFromUrl}
+          loadDatasetFromDriveFolder={loadDatasetFromDriveFolder}
           showDocs={showDocs}
           setShowDocs={setShowDocs}
         />
@@ -137,10 +139,12 @@ export default function App() {
         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-zinc-50">
           <div className="w-[95%] mx-auto flex flex-col py-6">
             <div className="bg-white rounded-xl shadow-lg overflow-hidden pb-6">
-              {viewSource !== 'builtin' && data.length === 0 ? (
+              {loading && data.length === 0 ? (
+                <LoadingState />
+              ) : data.length === 0 ? (
                 <EmptyState 
-                  title={viewSource === 'linked' ? "No Linked CSV Loaded" : "No Data Uploaded"}
-                  description={viewSource === 'linked' ? "Paste a public CSV URL in the header to load a shareable project." : "Upload a .zip or .csv file to start exploring your design data."}
+                  title={viewSource === 'drive' ? "No Google Drive Project Loaded" : viewSource === 'linked' ? "No Linked CSV Loaded" : "No Data Uploaded"}
+                  description={viewSource === 'drive' ? "Paste a Google Drive folder link and the Apps Script helper URL in the header to load data.csv and images directly from Drive." : viewSource === 'linked' ? "Paste a public CSV URL in the header to load a shareable project." : "Upload a .zip or .csv file to start exploring your design data."}
                   onDrop={handleFileDrop}
                 />
               ) : (

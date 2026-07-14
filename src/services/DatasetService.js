@@ -1,4 +1,43 @@
-import { createDataset, loadBuiltinDatasets, loadJSZip, normalizeGoogleDriveDownloadUrl } from '../utils/fileUtils';
+import {
+  createDataset,
+  extractGoogleDriveFolderId,
+  loadBuiltinDatasets,
+  loadJSZip,
+  normalizeGoogleDriveDownloadUrl
+} from '../utils/fileUtils';
+
+const jsonpRequest = (baseUrl, params = {}) => {
+  return new Promise((resolve, reject) => {
+    const callbackName = `designExplorerDrive_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const url = new URL(baseUrl);
+
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        url.searchParams.set(key, value);
+      }
+    });
+    url.searchParams.set('callback', callbackName);
+
+    const cleanup = () => {
+      delete window[callbackName];
+      script.remove();
+    };
+
+    window[callbackName] = (payload) => {
+      cleanup();
+      resolve(payload);
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Could not reach the Google Drive helper. Check the Apps Script deployment URL.'));
+    };
+
+    script.src = url.toString();
+    document.head.appendChild(script);
+  });
+};
 
 export class DatasetService {
   constructor() {
@@ -83,6 +122,42 @@ export class DatasetService {
 
     newDataset.sourceUrl = trimmedUrl;
     newDataset.assetBaseUrl = options.assetBaseUrl || '';
+
+    this.datasets.push(newDataset);
+    return newDataset;
+  }
+
+  async handleDriveFolderLoad(folderUrl, helperUrl, options = {}, onAddObjectUrl = null) {
+    const folderId = extractGoogleDriveFolderId(folderUrl?.trim());
+    if (!folderId) throw new Error("Paste a valid Google Drive folder link.");
+    if (!helperUrl?.trim()) throw new Error("Paste the Google Drive helper URL. Clients will not need to type this when it is included in a shared link.");
+
+    const payload = await jsonpRequest(helperUrl.trim(), { folder: folderId });
+    if (!payload?.ok) {
+      throw new Error(payload?.error || 'The Google Drive helper could not load this folder.');
+    }
+
+    const csvText = payload.csvText;
+    const imageUrlMap = payload.imageUrlMap || {};
+    const datasetName = options.name || payload.folderName || 'Google Drive Project';
+    const newId = `drive-${Date.now()}`;
+    const newDataset = await createDataset(
+      newId,
+      datasetName,
+      'drive',
+      csvText,
+      null,
+      onAddObjectUrl,
+      {
+        imageUrlMap,
+        normalizeImageUrls: true
+      }
+    );
+
+    newDataset.sourceUrl = folderUrl.trim();
+    newDataset.helperUrl = helperUrl.trim();
+    newDataset.folderId = folderId;
+    newDataset.fileCount = payload.fileCount;
 
     this.datasets.push(newDataset);
     return newDataset;

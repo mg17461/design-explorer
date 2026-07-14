@@ -70,6 +70,22 @@ export const extractGoogleDriveFileId = (url) => {
   return null;
 };
 
+export const extractGoogleDriveFolderId = (url) => {
+  if (!url || typeof url !== 'string') return null;
+
+  const patterns = [
+    /\/folders\/([^/?#]+)/,
+    /[?&]id=([^&]+)/
+  ];
+
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match?.[1]) return decodeURIComponent(match[1]);
+  }
+
+  return null;
+};
+
 export const normalizeGoogleDriveImageUrl = (url) => {
   const fileId = extractGoogleDriveFileId(url);
   if (!fileId) return url;
@@ -84,10 +100,23 @@ export const normalizeGoogleDriveDownloadUrl = (url) => {
 
 const isAbsoluteUrl = (value) => /^[a-z][a-z0-9+.-]*:/i.test(value);
 
-const resolveImageValue = (value, { assetBaseUrl = '', normalizeImageUrls = true } = {}) => {
+const optionsImageUrl = (value, options = {}) => {
+  const imageUrlMap = options?.imageUrlMap;
+  if (!imageUrlMap || !value) return null;
+
+  const rawValue = String(value).trim();
+  const fileName = rawValue.split('/').pop();
+  return imageUrlMap[rawValue] || imageUrlMap[fileName] || null;
+};
+
+const resolveImageValue = (value, options = {}) => {
   if (!value || typeof value !== 'string') return value;
 
+  const { assetBaseUrl = '', normalizeImageUrls = true } = options;
   let resolved = value.trim();
+  const mappedUrl = optionsImageUrl(value, options);
+  if (mappedUrl) return mappedUrl;
+
   if (normalizeImageUrls) {
     resolved = normalizeGoogleDriveImageUrl(resolved);
   }

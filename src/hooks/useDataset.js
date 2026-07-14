@@ -5,7 +5,7 @@ import { loadJSZip } from '../utils/fileUtils';
 export function useDataset() {
   const [datasets, setDatasets] = useState([]);
   const [activeDatasetId, setActiveDatasetId] = useState(null);
-  const [viewSource, setViewSource] = useState('builtin');
+  const [viewSource, setViewSource] = useState('drive');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -14,22 +14,6 @@ export function useDataset() {
 
   useEffect(() => {
     loadJSZip().catch(err => console.error("Failed to load JSZip", err));
-  }, []);
-
-  useEffect(() => {
-    const initExample = async () => {
-      try {
-        const loadedDatasets = await datasetServiceRef.current.loadBuiltin();
-        setDatasets(loadedDatasets);
-        if (loadedDatasets.length > 0) {
-          const daylightDataset = loadedDatasets.find(d => d.id === 'daylight-factor');
-          setActiveDatasetId(daylightDataset ? daylightDataset.id : loadedDatasets[0].id);
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    };
-    initExample();
   }, []);
 
   useEffect(() => {
@@ -93,9 +77,37 @@ export function useDataset() {
     }
   }, []);
 
+  const loadDatasetFromDriveFolder = useCallback(async (folderUrl, helperUrl, options = {}) => {
+    setLoading(true);
+    setErrorMsg(null);
+
+    try {
+      const newDataset = await datasetServiceRef.current.handleDriveFolderLoad(folderUrl, helperUrl, options);
+      setDatasets(prev => [...prev, newDataset]);
+      setViewSource('drive');
+      setActiveDatasetId(newDataset.id);
+      return newDataset;
+    } catch (err) {
+      setErrorMsg(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (urlDatasetLoadedRef.current) return;
     const params = new URLSearchParams(window.location.search);
+    const driveFolderUrl = params.get('drive') || params.get('folder');
+    const driveHelperUrl = params.get('helper') || localStorage.getItem('designExplorerDriveHelperUrl');
+    if (driveFolderUrl) {
+      urlDatasetLoadedRef.current = true;
+      loadDatasetFromDriveFolder(driveFolderUrl, driveHelperUrl, {
+        name: params.get('name') || undefined
+      }).catch(err => console.error('Failed to load Google Drive folder:', err));
+      return;
+    }
+
     const csvUrl = params.get('csv') || params.get('data');
     if (!csvUrl) return;
 
@@ -104,7 +116,7 @@ export function useDataset() {
       name: params.get('name') || undefined,
       assetBaseUrl: params.get('assets') || undefined
     }).catch(err => console.error('Failed to load linked CSV:', err));
-  }, [loadDatasetFromUrl]);
+  }, [loadDatasetFromDriveFolder, loadDatasetFromUrl]);
 
   const activeDataset = datasets.find(d => d.id === activeDatasetId);
   const currentViewDatasets = datasets.filter(d => d.type === viewSource);
@@ -122,6 +134,7 @@ export function useDataset() {
     handleFileUpload,
     handleFileDrop,
     loadDatasetFromUrl,
+    loadDatasetFromDriveFolder,
     currentViewDatasets
   };
 }

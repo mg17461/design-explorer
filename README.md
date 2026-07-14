@@ -11,7 +11,7 @@ A powerful web-based tool for visualizing and exploring design data through inte
 - **Flexible Legend Positioning**: Position legends at top, bottom, left, or right
 - **Export Options**: Export visualizations as PNG, JPG, or SVG formats
 - **Dataset Management**: Load built-in sample datasets or upload your own CSV/ZIP files
-- **Shareable CSV Links**: Load a public CSV URL with externally hosted images, then copy a project link to share
+- **Google Drive Projects**: Load a Pollination output folder directly from Google Drive using a small Apps Script helper
 
 ## Tech Stack
 
@@ -153,7 +153,7 @@ git push origin v1.0.0
 
 - **Built-in Datasets**: Select from pre-loaded sample datasets
 - **Upload**: Upload your own CSV or ZIP files containing a `data.csv` file
-- **Linked**: Paste a public CSV URL to load a hosted dataset. The copied project link stores the CSV URL in the address bar so other people can open the same project.
+- **Google Drive**: Paste a Drive folder URL and the Apps Script helper URL to load `data.csv` and image files directly from Drive. The copied project link includes both values so clients do not need to enter anything.
 
 > **Tip**: Use [Pollination Fly](https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly) and [Fly_ID](https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly_id) components to create associated files that meet the program requirements, then package them into a ZIP file yourself. [View Tutorial](https://www.youtube.com/watch?v=X7hrUg71scE&t=28s)
 
@@ -170,28 +170,21 @@ in:parameter1,in:parameter2,out:result1,out:result2,img:image_path
 - `out:` prefix for output results
 - `img:` prefix for image paths
 
-Image paths can be local filenames, relative URLs, absolute image URLs, or common Google Drive file share links. For hosted/shareable projects, make sure Drive files are shared with "Anyone with the link can view".
+Image paths can be local filenames, relative URLs, absolute image URLs, or common Google Drive file share links. For Google Drive folder projects, Pollination's default filename values are ideal.
 
 ### Free Hosted Workflow
 
 For a free shareable deployment:
 
-1. Host this app on a static host such as Cloudflare Pages or GitHub Pages.
-2. Keep large images in Google Drive.
-3. Store only the lightweight CSV on a public URL, or upload it to the static site.
-4. Put image links in `img:` columns.
-5. Open the app, switch to **Linked**, paste the CSV URL, and use **Copy Link**.
+1. Put the Pollination output folder in Google Drive.
+2. The folder should contain `data.csv` and all referenced images at the same level.
+3. Deploy the Apps Script helper in `google-apps-script/drive-folder-helper.gs` once.
+4. Open the app, switch to **Google Drive**, paste the folder link and helper URL, and use **Copy Link**.
 
 You can also construct links manually:
 
 ```text
-https://your-site.example/?csv=https%3A%2F%2Fexample.com%2Fdata.csv&name=Project%20Name
-```
-
-If the CSV contains relative image filenames, add an `assets` parameter pointing at the folder where those images are hosted:
-
-```text
-https://your-site.example/?csv=https%3A%2F%2Fexample.com%2Fdata.csv&assets=https%3A%2F%2Fexample.com%2Fimages%2F
+https://your-site.example/?drive=GOOGLE_DRIVE_FOLDER_LINK&helper=APPS_SCRIPT_WEB_APP_URL&name=Project%20Name
 ```
 
 **Note**: Non-numeric columns (containing text or other non-numeric values) are automatically filtered out and will not be displayed in the parallel coordinates plot. Only numeric columns will be visualized.
