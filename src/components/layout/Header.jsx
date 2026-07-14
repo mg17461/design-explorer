@@ -1,9 +1,9 @@
 import { BarChart3, Github, ExternalLink, Database, BookOpen, CheckCircle2, Copy, HardDrive } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { DEFAULT_DRIVE_HELPER_URL } from '../../utils/driveConfig';
 
 export const Header = ({ viewSource, setViewSource, activeDataset, activeDatasetId, setActiveDatasetId, currentViewDatasets, loading, loadDatasetFromDriveFolder, showDocs, setShowDocs }) => {
   const [driveFolderUrl, setDriveFolderUrl] = useState('');
-  const [driveHelperUrl, setDriveHelperUrl] = useState(() => localStorage.getItem('designExplorerDriveHelperUrl') || '');
   const [copyLabel, setCopyLabel] = useState('Copy Link');
   const [shareNoticeVisible, setShareNoticeVisible] = useState(false);
 
@@ -22,9 +22,8 @@ export const Header = ({ viewSource, setViewSource, activeDataset, activeDataset
 
   const handleLoadDriveFolder = async (e) => {
     e.preventDefault();
-    if (!driveFolderUrl.trim() || !driveHelperUrl.trim() || !loadDatasetFromDriveFolder) return;
-    localStorage.setItem('designExplorerDriveHelperUrl', driveHelperUrl.trim());
-    await loadDatasetFromDriveFolder(driveFolderUrl.trim(), driveHelperUrl.trim());
+    if (!driveFolderUrl.trim() || !loadDatasetFromDriveFolder) return;
+    await loadDatasetFromDriveFolder(driveFolderUrl.trim(), DEFAULT_DRIVE_HELPER_URL);
   };
 
   const getShareUrl = () => {
@@ -34,7 +33,9 @@ export const Header = ({ viewSource, setViewSource, activeDataset, activeDataset
     url.hash = '';
     if (activeDataset.type === 'drive') {
       url.searchParams.set('drive', activeDataset.sourceUrl);
-      if (activeDataset.helperUrl) url.searchParams.set('helper', activeDataset.helperUrl);
+      if (activeDataset.helperUrl && activeDataset.helperUrl !== DEFAULT_DRIVE_HELPER_URL) {
+        url.searchParams.set('helper', activeDataset.helperUrl);
+      }
     } else {
       url.searchParams.set('csv', activeDataset.sourceUrl);
     }
@@ -129,18 +130,10 @@ export const Header = ({ viewSource, setViewSource, activeDataset, activeDataset
                   className="text-xs border border-zinc-200 rounded-sm px-2 py-1.5 bg-white focus:outline-none focus:border-zinc-400 w-[260px] text-zinc-700"
                   disabled={loading}
                 />
-                <input
-                  type="url"
-                  value={driveHelperUrl}
-                  onChange={(e) => setDriveHelperUrl(e.target.value)}
-                  placeholder="Apps Script helper URL"
-                  className="text-xs border border-zinc-200 rounded-sm px-2 py-1.5 bg-white focus:outline-none focus:border-zinc-400 w-[210px] text-zinc-700"
-                  disabled={loading}
-                />
                 <button
                   type="submit"
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-sm transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={loading || !driveFolderUrl.trim() || !driveHelperUrl.trim()}
+                  disabled={loading || !driveFolderUrl.trim()}
                   title="Load a Google Drive folder"
                 >
                   <HardDrive size={14} />

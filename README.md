@@ -153,7 +153,7 @@ git push origin v1.0.0
 
 - **Built-in Datasets**: Select from pre-loaded sample datasets
 - **Upload**: Upload your own CSV or ZIP files containing a `data.csv` file
-- **Google Drive**: Paste a Drive folder URL and the Apps Script helper URL to load `data.csv` and image files directly from Drive. The copied project link includes both values so clients do not need to enter anything.
+- **Google Drive**: Paste a Drive folder URL to load `data.csv` and image files directly from Drive. The app uses the configured Apps Script helper behind the scenes.
 
 > **Tip**: Use [Pollination Fly](https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly) and [Fly_ID](https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly_id) components to create associated files that meet the program requirements, then package them into a ZIP file yourself. [View Tutorial](https://www.youtube.com/watch?v=X7hrUg71scE&t=28s)
 
@@ -179,12 +179,12 @@ For a free shareable deployment:
 1. Put the Pollination output folder in Google Drive.
 2. The folder should contain `data.csv` and all referenced images at the same level.
 3. Deploy the Apps Script helper in `google-apps-script/drive-folder-helper.gs` once.
-4. Open the app, switch to **Google Drive**, paste the folder link and helper URL, and use **Copy Link**.
+4. Open the app, paste the folder link, and use **Copy Link**.
 
 You can also construct links manually:
 
 ```text
-https://your-site.example/?drive=GOOGLE_DRIVE_FOLDER_LINK&helper=APPS_SCRIPT_WEB_APP_URL&name=Project%20Name
+https://your-site.example/?drive=GOOGLE_DRIVE_FOLDER_LINK&name=Project%20Name
 ```
 
 **Note**: Non-numeric columns (containing text or other non-numeric values) are automatically filtered out and will not be displayed in the parallel coordinates plot. Only numeric columns will be visualized.

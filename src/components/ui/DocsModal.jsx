@@ -32,11 +32,11 @@ export const DocsModal = ({ visible, onClose }) => {
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-cyan-600 font-bold">3.</span>
-                  <span>Paste the Google Drive folder link and the one-time Apps Script helper URL, then load the project</span>
+                  <span>Paste the Google Drive folder link, then load the project</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-cyan-600 font-bold">4.</span>
-                  <span>Clients do not need an API key or helper setup; use <strong>Copy Link</strong> after loading the project</span>
+                  <span>Clients do not need an API key, upload, or helper setup; use <strong>Copy Link</strong> after loading the project</span>
                 </li>
               </ul>
             </section>

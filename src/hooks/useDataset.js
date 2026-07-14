@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DatasetService } from '../services/DatasetService';
+import { DEFAULT_DRIVE_HELPER_URL } from '../utils/driveConfig';
 import { loadJSZip } from '../utils/fileUtils';
 
 export function useDataset() {
@@ -99,7 +100,7 @@ export function useDataset() {
     if (urlDatasetLoadedRef.current) return;
     const params = new URLSearchParams(window.location.search);
     const driveFolderUrl = params.get('drive') || params.get('folder');
-    const driveHelperUrl = params.get('helper') || localStorage.getItem('designExplorerDriveHelperUrl');
+    const driveHelperUrl = params.get('helper') || localStorage.getItem('designExplorerDriveHelperUrl') || DEFAULT_DRIVE_HELPER_URL;
     if (driveFolderUrl) {
       urlDatasetLoadedRef.current = true;
       loadDatasetFromDriveFolder(driveFolderUrl, driveHelperUrl, {

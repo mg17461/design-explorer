@@ -44,7 +44,7 @@ export default function App() {
     handleDragLeave,
     handleDrop,
     handleDragEnd
-  } = useDragOrder(['parallel', 'table', 'gallery']);
+  } = useDragOrder(['parallel', 'gallery', 'table']);
 
   const {
     datasets,
@@ -144,7 +144,7 @@ export default function App() {
               ) : data.length === 0 ? (
                 <EmptyState 
                   title={viewSource === 'drive' ? "No Google Drive Project Loaded" : viewSource === 'linked' ? "No Linked CSV Loaded" : "No Data Uploaded"}
-                  description={viewSource === 'drive' ? "Paste a Google Drive folder link and the Apps Script helper URL in the header to load data.csv and images directly from Drive." : viewSource === 'linked' ? "Paste a public CSV URL in the header to load a shareable project." : "Upload a .zip or .csv file to start exploring your design data."}
+                  description={viewSource === 'drive' ? "Paste a Google Drive folder link in the header to load data.csv and images directly from Drive." : viewSource === 'linked' ? "Paste a public CSV URL in the header to load a shareable project." : "Upload a .zip or .csv file to start exploring your design data."}
                   onDrop={handleFileDrop}
                 />
               ) : (

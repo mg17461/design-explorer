@@ -21,11 +21,10 @@ In Design Explorer:
 
 1. Select **Google Drive**.
 2. Paste the Pollination output folder link.
-3. Paste the Apps Script helper URL.
-4. Click **Load**.
-5. Click **Copy Link**.
+3. Click **Load**.
+4. Click **Copy Link**.
 
-The copied link includes both the Drive folder and helper URL, so clients do not need to paste anything.
+The deployed app has the helper URL built in, so clients do not need to paste anything.
 
 ## Expected Drive folder
 
