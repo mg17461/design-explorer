@@ -1,200 +1,132 @@
 # Design Explorer
 
-A powerful web-based tool for visualizing and exploring design data through interactive parallel coordinates plots, data tables, and visual galleries.
+A browser-based Design Explorer for sharing Pollination-style parametric design results with clients and collaborators.
 
-## Features
+The app is designed for a free hosted workflow:
 
-- **Parallel Coordinates Visualization**: Interactive multi-dimensional data visualization with filtering capabilities
-- **Data Table**: Sortable and filterable data table with selection support
-- **Visual Gallery**: Image gallery with zoom and pan controls for visual design exploration
-- **Multiple Color Palettes**: Choose from various color schemes including Ladybug and Cividis palettes
-- **Flexible Legend Positioning**: Position legends at top, bottom, left, or right
-- **Export Options**: Export visualizations as PNG, JPG, or SVG formats
-- **Dataset Management**: Load built-in sample datasets or upload your own CSV/ZIP files
-- **Google Drive Projects**: Load a Pollination output folder directly from Google Drive using a small Apps Script helper
+1. A user creates a Google Drive folder.
+2. The folder contains `data.csv` and all referenced images at the same level.
+3. The folder is shared as **Anyone with the link can view**.
+4. The user pastes that Drive folder link into the app.
+5. The app creates a shareable Design Explorer URL that can be sent to others.
 
-## Tech Stack
+No project images are uploaded to this website. They stay in the publisher's Google Drive.
 
-- **React 18** - UI framework
-- **Vite** - Build tool and dev server
-- **Tailwind CSS** - Styling
-- **Lucide React** - Icons
+## Data format
 
-## Getting Started
+The Google Drive folder should look like this:
 
-### Prerequisites
-
-- Node.js 18 or higher
-- npm or yarn
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone https://github.com/LoftyTao/design-explorer-react.git
-cd design-explorer-react
+```text
+Project Folder/
+  data.csv
+  X_1_Y_1_Z_3.2.png
+  X_2_Y_1_Z_3.2.png
+  X_3_Y_1_Z_3.2.png
 ```
 
-2. Install dependencies:
+Example CSV:
+
+```csv
+in:X,in:Y,in:Z,out:Volume,out:Area,img:Perspective
+1,1,3.2,25.6,59.2,X_1_Y_1_Z_3.2.png
+2,1,3.2,51.2,92.8,X_2_Y_1_Z_3.2.png
+```
+
+- `in:` columns are input parameters.
+- `out:` columns are output metrics.
+- `img:` columns should contain image filenames that match files in the same Google Drive folder.
+
+## Google Drive setup
+
+The public app uses the Google Drive API to list public project folders and read `data.csv`.
+
+Create a Google Drive API key and expose it to Vite as:
+
+```text
+VITE_GOOGLE_DRIVE_API_KEY=your_api_key_here
+```
+
+For local development, put it in `.env.local`.
+
+For GitHub Pages, add it as a repository secret or variable named:
+
+```text
+VITE_GOOGLE_DRIVE_API_KEY
+```
+
+Recommended API key restrictions:
+
+- Application restriction: HTTP referrers.
+- Allow local development:
+  - `http://localhost:5173/*`
+  - `http://127.0.0.1:5173/*`
+- Allow the GitHub Pages site, for example:
+  - `https://YOUR_GITHUB_USERNAME.github.io/*`
+- API restriction: Google Drive API only.
+
+The API key is visible in the browser build, so it must be restricted. It does not give users access to private Drive files; it only lets the app call the Drive API for files/folders that are already public.
+
+## Sharing projects
+
+After a Drive folder loads successfully, click **Copy Link**.
+
+The copied URL looks like:
+
+```text
+https://your-github-username.github.io/your-repo/?drive=GOOGLE_DRIVE_FOLDER_LINK&name=Project%20Name
+```
+
+Clients do not paste an API key and do not upload files. They just open the shared link.
+
+## Security model
+
+This is intentionally simple and free:
+
+- Users publish from their own Google Drive.
+- The website does not store images or CSV files.
+- The website reads only the folder link the user provides.
+- The Drive folder must be public for unauthenticated clients to view it.
+
+Important tradeoff: anyone with the final Design Explorer link can view the project data and images. Do not use this public-folder workflow for confidential projects unless that is acceptable. A private/OAuth workflow can be added later, but it is more complex and not as frictionless for clients.
+
+## Development
+
+Install dependencies:
+
 ```bash
 npm install
 ```
 
-### Development
+Run locally:
 
-Run the development server:
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser to view the application.
+Build:
 
-### Building for Production
-
-Build the application for production:
 ```bash
 npm run build
 ```
 
-The optimized files will be output to the `dist` directory.
+Preview the production build:
 
-### Preview Production Build
-
-Preview the production build locally:
 ```bash
 npm run preview
 ```
 
-## Building Windows Executable
+## Deployment
 
-This project includes a GitHub Actions workflow that automatically builds a Windows executable (.exe) when you push a version tag.
+This repo includes a GitHub Pages workflow at `.github/workflows/deploy-pages.yml`.
 
-### Manual Build (Local)
+Once the repo is pushed to GitHub:
 
-To build a Windows executable locally:
+1. Add `VITE_GOOGLE_DRIVE_API_KEY` as a GitHub Actions secret or variable.
+2. Enable GitHub Pages for GitHub Actions.
+3. Run the **Deploy to GitHub Pages** workflow or push to `main`.
 
-1. Install Electron and Electron Builder:
-```bash
-npm install --save-dev electron electron-builder
-```
+The resulting URL will be a free GitHub Pages URL.
 
-2. Build the production files:
-```bash
-npm run build
-```
+## Legacy Apps Script helper
 
-3. Create an Electron main process file (`electron-main.js`):
-```javascript
-const { app, BrowserWindow } = require('electron');
-const path = require('path');
-
-function createWindow() {
-  const win = new BrowserWindow({
-    width: 1400,
-    height: 900,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true
-    }
-  });
-  win.loadFile('dist/index.html');
-}
-
-app.whenReady().then(createWindow);
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
-
-app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
-});
-```
-
-4. Update `package.json` to include Electron configuration:
-```json
-{
-  "main": "electron-main.js",
-  "build": {
-    "appId": "com.designexplorer.app",
-    "productName": "Design Explorer",
-    "win": {
-      "target": "nsis"
-    }
-  }
-}
-```
-
-5. Build the executable:
-```bash
-npx electron-builder --win --x64
-```
-
-The executable will be generated in the `dist` directory.
-
-### Automated Build (GitHub Actions)
-
-To trigger an automated build and release:
-
-1. Create and push a version tag:
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-2. The GitHub Actions workflow will automatically:
-   - Build the application
-   - Package it as a Windows executable
-   - Create a GitHub release with the executable attached
-
-## Usage
-
-### Loading Data
-
-- **Built-in Datasets**: Select from pre-loaded sample datasets
-- **Upload**: Upload your own CSV or ZIP files containing a `data.csv` file
-- **Google Drive**: Paste a Drive folder URL to load `data.csv` and image files directly from Drive. The app uses the configured Apps Script helper behind the scenes.
-
-> **Tip**: Use [Pollination Fly](https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly) and [Fly_ID](https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly_id) components to create associated files that meet the program requirements, then package them into a ZIP file yourself. [View Tutorial](https://www.youtube.com/watch?v=X7hrUg71scE&t=28s)
-
-### CSV Format
-
-CSV files should follow this format:
-```
-in:parameter1,in:parameter2,out:result1,out:result2,img:image_path
-10,20,100,200,image1.png
-15,25,150,250,image2.png
-```
-
-- `in:` prefix for input parameters
-- `out:` prefix for output results
-- `img:` prefix for image paths
-
-Image paths can be local filenames, relative URLs, absolute image URLs, or common Google Drive file share links. For Google Drive folder projects, Pollination's default filename values are ideal.
-
-### Free Hosted Workflow
-
-For a free shareable deployment:
-
-1. Put the Pollination output folder in Google Drive.
-2. The folder should contain `data.csv` and all referenced images at the same level.
-3. Deploy the Apps Script helper in `google-apps-script/drive-folder-helper.gs` once.
-4. Open the app, paste the folder link, and use **Copy Link**.
-
-You can also construct links manually:
-
-```text
-https://your-site.example/?drive=GOOGLE_DRIVE_FOLDER_LINK&name=Project%20Name
-```
-
-**Note**: Non-numeric columns (containing text or other non-numeric values) are automatically filtered out and will not be displayed in the parallel coordinates plot. Only numeric columns will be visualized.
-
-### Filtering and Sorting
-
-- **Filter**: Click and drag on any axis in the parallel coordinates plot to create filters
-- **Sort**: Click column headers in the data table to sort by that column
-- **Multi-sort**: Click multiple columns to apply multi-column sorting
-
-### Exporting
-
-Use the Export button in the Parallel Coordinates section to download visualizations as PNG, JPG, or SVG.
+The `google-apps-script/` folder is kept as an older fallback approach. The main app flow no longer requires Apps Script, and public users should not use a helper that runs from someone else's Google account.

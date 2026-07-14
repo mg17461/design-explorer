@@ -1,95 +1,27 @@
 import {
   createDataset,
   extractGoogleDriveFolderId,
-  loadBuiltinDatasets,
-  loadJSZip,
   normalizeGoogleDriveDownloadUrl
 } from '../utils/fileUtils';
 
-const jsonpRequest = (baseUrl, params = {}) => {
-  return new Promise((resolve, reject) => {
-    const callbackName = `designExplorerDrive_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const script = document.createElement('script');
-    const url = new URL(baseUrl);
+const DRIVE_FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder';
 
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        url.searchParams.set(key, value);
-      }
-    });
-    url.searchParams.set('callback', callbackName);
-
-    const cleanup = () => {
-      delete window[callbackName];
-      script.remove();
-    };
-
-    window[callbackName] = (payload) => {
-      cleanup();
-      resolve(payload);
-    };
-
-    script.onerror = () => {
-      cleanup();
-      reject(new Error('Could not reach the Google Drive helper. Check the Apps Script deployment URL.'));
-    };
-
-    script.src = url.toString();
-    document.head.appendChild(script);
+const buildDriveApiUrl = (path, params = {}) => {
+  const url = new URL(`https://www.googleapis.com/drive/v3/${path}`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      url.searchParams.set(key, value);
+    }
   });
+  return url.toString();
 };
+
+const driveImageUrl = (fileId) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w2000`;
 
 export class DatasetService {
   constructor() {
     this.datasets = [];
     this.objectUrls = [];
-  }
-
-  async loadBuiltin(onAddObjectUrl = null) {
-    try {
-      const loadedDatasets = await loadBuiltinDatasets((url) => {
-        this.objectUrls.push(url);
-        if (onAddObjectUrl) onAddObjectUrl(url);
-      });
-      this.datasets = loadedDatasets;
-      return loadedDatasets;
-    } catch (e) {
-      console.error('Failed to load builtin datasets:', e);
-      return [];
-    }
-  }
-
-  async handleFileUpload(file, onAddObjectUrl = null) {
-    const newId = `upload-${Date.now()}`;
-    let newDataset = null;
-
-    if (file.name.endsWith('.zip')) {
-      const JSZip = await loadJSZip();
-      const zip = new JSZip();
-      const zipContent = await zip.loadAsync(file);
-      const csvFileName = Object.keys(zipContent.files).find(f => f.match(/data\.csv$/i));
-      if (!csvFileName) throw new Error("Could not find 'data.csv' in the zip file.");
-      const csvText = await zipContent.file(csvFileName).async("string");
-      newDataset = await createDataset(newId, file.name, 'uploaded', csvText, zipContent, (url) => {
-        this.objectUrls.push(url);
-        if (onAddObjectUrl) onAddObjectUrl(url);
-      });
-    } else if (file.name.endsWith('.csv')) {
-      const text = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = e => resolve(e.target.result);
-        reader.readAsText(file);
-      });
-      newDataset = await createDataset(newId, file.name, 'uploaded', text, null, null, { normalizeImageUrls: true });
-    } else {
-      throw new Error("Unsupported format");
-    }
-
-    if (newDataset) {
-      this.datasets.push(newDataset);
-      return newDataset;
-    }
-    throw new Error("Failed to create dataset");
   }
 
   async handleUrlLoad(csvUrl, options = {}, onAddObjectUrl = null) {
@@ -127,19 +59,35 @@ export class DatasetService {
     return newDataset;
   }
 
-  async handleDriveFolderLoad(folderUrl, helperUrl, options = {}, onAddObjectUrl = null) {
+  async handleDriveFolderLoad(folderUrl, apiKey, options = {}, onAddObjectUrl = null) {
     const folderId = extractGoogleDriveFolderId(folderUrl?.trim());
     if (!folderId) throw new Error("Paste a valid Google Drive folder link.");
-    if (!helperUrl?.trim()) throw new Error("Paste the Google Drive helper URL. Clients will not need to type this when it is included in a shared link.");
-
-    const payload = await jsonpRequest(helperUrl.trim(), { folder: folderId });
-    if (!payload?.ok) {
-      throw new Error(payload?.error || 'The Google Drive helper could not load this folder.');
+    if (!apiKey?.trim()) {
+      throw new Error("Google Drive API key is not configured for this app yet.");
     }
 
-    const csvText = payload.csvText;
-    const imageUrlMap = payload.imageUrlMap || {};
-    const datasetName = options.name || payload.folderName || 'Google Drive Project';
+    const files = await this.listDriveFolderFiles(folderId, apiKey.trim());
+    const csvFile = files.find(file => file.name.toLowerCase() === 'data.csv');
+    if (!csvFile) throw new Error("Could not find data.csv in that Google Drive folder.");
+
+    const csvResponse = await fetch(buildDriveApiUrl(`files/${csvFile.id}`, {
+      alt: 'media',
+      key: apiKey.trim(),
+      supportsAllDrives: 'true'
+    }));
+    if (!csvResponse.ok) {
+      throw new Error(`Could not download data.csv from Drive (${csvResponse.status}). Make sure the file is shared with "Anyone with the link can view".`);
+    }
+
+    const csvText = await csvResponse.text();
+    const imageUrlMap = files.reduce((map, file) => {
+      if (file.id !== csvFile.id && file.mimeType !== DRIVE_FOLDER_MIME_TYPE) {
+        map[file.name] = driveImageUrl(file.id);
+      }
+      return map;
+    }, {});
+
+    const datasetName = options.name || await this.getDriveFolderName(folderId, apiKey.trim()).catch(() => 'Google Drive Project');
     const newId = `drive-${Date.now()}`;
     const newDataset = await createDataset(
       newId,
@@ -155,12 +103,53 @@ export class DatasetService {
     );
 
     newDataset.sourceUrl = folderUrl.trim();
-    newDataset.helperUrl = helperUrl.trim();
     newDataset.folderId = folderId;
-    newDataset.fileCount = payload.fileCount;
+    newDataset.fileCount = files.length;
 
     this.datasets.push(newDataset);
     return newDataset;
+  }
+
+  async listDriveFolderFiles(folderId, apiKey) {
+    const files = [];
+    let pageToken = '';
+
+    do {
+      const response = await fetch(buildDriveApiUrl('files', {
+        key: apiKey,
+        q: `'${folderId}' in parents and trashed = false`,
+        fields: 'nextPageToken,files(id,name,mimeType)',
+        pageSize: '1000',
+        pageToken,
+        includeItemsFromAllDrives: 'true',
+        supportsAllDrives: 'true'
+      }));
+
+      if (!response.ok) {
+        const message = response.status === 403
+          ? 'Google Drive refused access. Check that the folder is public and the app API key is restricted to this website with Drive API enabled.'
+          : `Could not list Google Drive folder (${response.status}).`;
+        throw new Error(message);
+      }
+
+      const body = await response.json();
+      files.push(...(body.files || []));
+      pageToken = body.nextPageToken || '';
+    } while (pageToken);
+
+    return files;
+  }
+
+  async getDriveFolderName(folderId, apiKey) {
+    const response = await fetch(buildDriveApiUrl(`files/${folderId}`, {
+      key: apiKey,
+      fields: 'name',
+      supportsAllDrives: 'true'
+    }));
+
+    if (!response.ok) throw new Error('Could not read folder name.');
+    const folder = await response.json();
+    return folder.name || 'Google Drive Project';
   }
 
   getNameFromUrl(url) {

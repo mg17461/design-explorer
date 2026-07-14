@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DatasetService } from '../services/DatasetService';
-import { DEFAULT_DRIVE_HELPER_URL } from '../utils/driveConfig';
-import { loadJSZip } from '../utils/fileUtils';
+import { GOOGLE_DRIVE_API_KEY } from '../utils/driveConfig';
 
 export function useDataset() {
   const [datasets, setDatasets] = useState([]);
@@ -12,10 +11,6 @@ export function useDataset() {
 
   const datasetServiceRef = useRef(new DatasetService());
   const urlDatasetLoadedRef = useRef(false);
-
-  useEffect(() => {
-    loadJSZip().catch(err => console.error("Failed to load JSZip", err));
-  }, []);
 
   useEffect(() => {
     const currentDs = datasets.find(d => d.id === activeDatasetId);
@@ -31,34 +26,6 @@ export function useDataset() {
       if (firstMatch) setActiveDatasetId(firstMatch.id);
     }
   }, [viewSource, datasets]);
-
-  const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    await processFileUpload(file);
-  };
-
-  const handleFileDrop = async (files) => {
-    if (!files || files.length === 0) return;
-    const file = files[0];
-    await processFileUpload(file);
-  };
-
-  const processFileUpload = async (file) => {
-    setLoading(true);
-    setErrorMsg(null);
-
-    try {
-      const newDataset = await datasetServiceRef.current.handleFileUpload(file);
-      setDatasets(prev => [...prev, newDataset]);
-      setViewSource('uploaded');
-      setActiveDatasetId(newDataset.id);
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const loadDatasetFromUrl = useCallback(async (csvUrl, options = {}) => {
     setLoading(true);
@@ -78,12 +45,12 @@ export function useDataset() {
     }
   }, []);
 
-  const loadDatasetFromDriveFolder = useCallback(async (folderUrl, helperUrl, options = {}) => {
+  const loadDatasetFromDriveFolder = useCallback(async (folderUrl, options = {}) => {
     setLoading(true);
     setErrorMsg(null);
 
     try {
-      const newDataset = await datasetServiceRef.current.handleDriveFolderLoad(folderUrl, helperUrl, options);
+      const newDataset = await datasetServiceRef.current.handleDriveFolderLoad(folderUrl, GOOGLE_DRIVE_API_KEY, options);
       setDatasets(prev => [...prev, newDataset]);
       setViewSource('drive');
       setActiveDatasetId(newDataset.id);
@@ -100,10 +67,9 @@ export function useDataset() {
     if (urlDatasetLoadedRef.current) return;
     const params = new URLSearchParams(window.location.search);
     const driveFolderUrl = params.get('drive') || params.get('folder');
-    const driveHelperUrl = params.get('helper') || localStorage.getItem('designExplorerDriveHelperUrl') || DEFAULT_DRIVE_HELPER_URL;
     if (driveFolderUrl) {
       urlDatasetLoadedRef.current = true;
-      loadDatasetFromDriveFolder(driveFolderUrl, driveHelperUrl, {
+      loadDatasetFromDriveFolder(driveFolderUrl, {
         name: params.get('name') || undefined
       }).catch(err => console.error('Failed to load Google Drive folder:', err));
       return;
@@ -132,8 +98,6 @@ export function useDataset() {
     loading,
     errorMsg,
     setErrorMsg,
-    handleFileUpload,
-    handleFileDrop,
     loadDatasetFromUrl,
     loadDatasetFromDriveFolder,
     currentViewDatasets

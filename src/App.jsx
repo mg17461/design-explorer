@@ -15,7 +15,6 @@ import { useFilters } from './hooks/useFilters';
 import { useSort } from './hooks/useSort';
 import { useSelection } from './hooks/useSelection';
 import { useDragOrder } from './hooks/useDragOrder';
-import { loadJSZip } from './utils/fileUtils';
 import { cleanName } from './utils/constants';
 import { getFontSizeClass } from './utils/fontSizeUtils';
 import { Images, BarChart3, Table, GripVertical } from 'lucide-react';
@@ -56,8 +55,6 @@ export default function App() {
     loading,
     errorMsg,
     setErrorMsg,
-    handleFileUpload,
-    handleFileDrop,
     loadDatasetFromUrl,
     loadDatasetFromDriveFolder,
     currentViewDatasets
@@ -69,10 +66,6 @@ export default function App() {
   const { sortConfig, sortedData, handleSort, clearSorts } = useSort(filteredData);
   const { selectedIds, galleryActiveId, galleryActiveIdKey, setGalleryActiveId, toggleRowSelection, clearSelection } = useSelection(sortedData);
   const prevDatasetIdRef = useRef(null);
-
-  useEffect(() => {
-    loadJSZip().catch(err => console.error("Failed to load JSZip", err));
-  }, []);
 
   useEffect(() => {
     if (activeDataset && activeDatasetId !== prevDatasetIdRef.current) {
@@ -144,8 +137,7 @@ export default function App() {
               ) : data.length === 0 ? (
                 <EmptyState 
                   title={viewSource === 'drive' ? "No Google Drive Project Loaded" : viewSource === 'linked' ? "No Linked CSV Loaded" : "No Data Uploaded"}
-                  description={viewSource === 'drive' ? "Paste a Google Drive folder link in the header to load data.csv and images directly from Drive." : viewSource === 'linked' ? "Paste a public CSV URL in the header to load a shareable project." : "Upload a .zip or .csv file to start exploring your design data."}
-                  onDrop={handleFileDrop}
+                  description={viewSource === 'drive' ? "Paste a public Google Drive folder link in the header to load data.csv and images directly from Drive." : viewSource === 'linked' ? "Paste a public CSV URL in the header to load a shareable project." : "Paste a Google Drive folder link to start exploring your design data."}
                 />
               ) : (
                 <>
