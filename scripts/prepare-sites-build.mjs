@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,33 +13,42 @@ copyFileSync(
   join(distDir, '.openai', 'hosting.json')
 );
 
-writeFileSync(
-  join(distDir, 'server', 'index.js'),
-  `const INDEX_PATH = "/index.html";
+const inlineBuiltAssets = () => {
+  let html = readFileSync(join(distDir, 'index.html'), 'utf8');
 
-const hasFileExtension = (pathname) => /\\.[a-z0-9]+$/i.test(pathname);
+  html = html.replace(
+    /<link rel="stylesheet" crossorigin href="\.\/(assets\/[^"]+\.css)">/g,
+    (_, assetPath) => {
+      const css = readFileSync(join(distDir, assetPath), 'utf8');
+      return `<style>${css}</style>`;
+    }
+  );
 
-const fetchAsset = async (request, env, pathname) => {
-  if (!env?.ASSETS?.fetch) {
-    return new Response("Static asset binding is not available.", { status: 500 });
-  }
+  html = html.replace(
+    /<script type="module" crossorigin src="\.\/(assets\/[^"]+\.js)"><\/script>/g,
+    (_, assetPath) => {
+      const js = readFileSync(join(distDir, assetPath), 'utf8');
+      return `<script type="module">${js}</script>`;
+    }
+  );
 
-  const url = new URL(request.url);
-  url.pathname = pathname;
-  return env.ASSETS.fetch(new Request(url, request));
+  return html;
 };
 
+const html = inlineBuiltAssets();
+
+writeFileSync(
+  join(distDir, 'server', 'index.js'),
+  `const HTML = ${JSON.stringify(html)};
+
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const pathname = url.pathname === "/" ? INDEX_PATH : url.pathname;
-    const response = await fetchAsset(request, env, pathname);
-
-    if (response.status !== 404 || hasFileExtension(pathname)) {
-      return response;
-    }
-
-    return fetchAsset(request, env, INDEX_PATH);
+  async fetch() {
+    return new Response(HTML, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "public, max-age=60"
+      }
+    });
   }
 };
 `
