@@ -63,6 +63,12 @@ export const EmptyState = ({ title, description, onDrop }) => {
         <h2 className={`text-2xl font-bold mb-3 transition-all duration-200 ${isDragOver ? 'text-cyan-700' : 'text-zinc-900'}`}>
           {title || 'No Data Available'}
         </h2>
+
+        {description && (
+          <p className="text-sm text-zinc-600 mb-4 leading-relaxed">
+            {description}
+          </p>
+        )}
         
         <p className="text-sm text-zinc-600 mb-6 leading-relaxed">
           Tip: Use <a href="https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly" target="_blank" rel="noopener noreferrer" className="text-cyan-600 hover:text-cyan-700 font-medium underline">Pollination Fly</a> and <a href="https://docs.pollination.solutions/user-manual/grasshopper-plugin/grasshopper-user-interface/3_parametric/fly_id" target="_blank" rel="noopener noreferrer" className="text-cyan-600 hover:text-cyan-700 font-medium underline">Fly_ID</a> components to create associated files that meet the program requirements, then package them into a ZIP file yourself.

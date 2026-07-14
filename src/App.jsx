@@ -57,6 +57,7 @@ export default function App() {
     setErrorMsg,
     handleFileUpload,
     handleFileDrop,
+    loadDatasetFromUrl,
     currentViewDatasets
   } = useDataset();
 
@@ -118,11 +119,13 @@ export default function App() {
         <Header 
           viewSource={viewSource}
           setViewSource={setViewSource}
+          activeDataset={activeDataset}
           activeDatasetId={activeDatasetId}
           setActiveDatasetId={setActiveDatasetId}
           currentViewDatasets={currentViewDatasets}
           loading={loading}
           handleFileUpload={handleFileUpload}
+          loadDatasetFromUrl={loadDatasetFromUrl}
           showDocs={showDocs}
           setShowDocs={setShowDocs}
         />
@@ -134,10 +137,10 @@ export default function App() {
         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-zinc-50">
           <div className="w-[95%] mx-auto flex flex-col py-6">
             <div className="bg-white rounded-xl shadow-lg overflow-hidden pb-6">
-              {viewSource === 'uploaded' && data.length === 0 ? (
+              {viewSource !== 'builtin' && data.length === 0 ? (
                 <EmptyState 
-                  title="No Data Uploaded"
-                  description="Upload a .zip or .csv file to start exploring your design data."
+                  title={viewSource === 'linked' ? "No Linked CSV Loaded" : "No Data Uploaded"}
+                  description={viewSource === 'linked' ? "Paste a public CSV URL in the header to load a shareable project." : "Upload a .zip or .csv file to start exploring your design data."}
                   onDrop={handleFileDrop}
                 />
               ) : (

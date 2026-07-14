@@ -9,12 +9,121 @@ export const loadJSZip = () => {
   });
 };
 
-export const createDataset = async (id, name, type, csvText, zipObject = null, onAddObjectUrl = null) => {
-  console.log(`createDataset called: id=${id}, name=${name}, type=${type}`);
-  const lines = csvText.trim().split('\n');
-  if (lines.length < 2) throw new Error("CSV file is empty or invalid");
+const parseCsv = (csvText) => {
+  const rows = [];
+  let row = [];
+  let value = '';
+  let inQuotes = false;
 
-  const headers = lines[0].split(',').map(h => h.trim());
+  for (let i = 0; i < csvText.length; i += 1) {
+    const char = csvText[i];
+    const nextChar = csvText[i + 1];
+
+    if (char === '"') {
+      if (inQuotes && nextChar === '"') {
+        value += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (char === ',' && !inQuotes) {
+      row.push(value.trim());
+      value = '';
+      continue;
+    }
+
+    if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (char === '\r' && nextChar === '\n') i += 1;
+      row.push(value.trim());
+      value = '';
+      if (row.some(cell => cell.length > 0)) rows.push(row);
+      row = [];
+      continue;
+    }
+
+    value += char;
+  }
+
+  row.push(value.trim());
+  if (row.some(cell => cell.length > 0)) rows.push(row);
+  return rows;
+};
+
+export const extractGoogleDriveFileId = (url) => {
+  if (!url || typeof url !== 'string' || !url.includes('drive.google.com')) return null;
+
+  const patterns = [
+    /\/file\/d\/([^/]+)/,
+    /[?&]id=([^&]+)/,
+    /\/open\?id=([^&]+)/,
+    /\/uc\?[^#]*id=([^&]+)/
+  ];
+
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match?.[1]) return decodeURIComponent(match[1]);
+  }
+
+  return null;
+};
+
+export const normalizeGoogleDriveImageUrl = (url) => {
+  const fileId = extractGoogleDriveFileId(url);
+  if (!fileId) return url;
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w2000`;
+};
+
+export const normalizeGoogleDriveDownloadUrl = (url) => {
+  const fileId = extractGoogleDriveFileId(url);
+  if (!fileId) return url;
+  return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+};
+
+const isAbsoluteUrl = (value) => /^[a-z][a-z0-9+.-]*:/i.test(value);
+
+const resolveImageValue = (value, { assetBaseUrl = '', normalizeImageUrls = true } = {}) => {
+  if (!value || typeof value !== 'string') return value;
+
+  let resolved = value.trim();
+  if (normalizeImageUrls) {
+    resolved = normalizeGoogleDriveImageUrl(resolved);
+  }
+
+  if (assetBaseUrl && !isAbsoluteUrl(resolved) && !resolved.startsWith('/')) {
+    try {
+      resolved = new URL(resolved, assetBaseUrl).toString();
+    } catch (error) {
+      console.warn('Could not resolve image path against asset base URL:', { value, assetBaseUrl, error });
+    }
+  }
+
+  return resolved;
+};
+
+const coerceCsvValue = (value, isImageColumn = false) => {
+  if (isImageColumn) return value;
+  if (value === '') return '';
+  const numericValue = Number(value);
+  return Number.isNaN(numericValue) ? value : numericValue;
+};
+
+export const createDataset = async (
+  id,
+  name,
+  type,
+  csvText,
+  zipObject = null,
+  onAddObjectUrl = null,
+  options = {}
+) => {
+  console.log(`createDataset called: id=${id}, name=${name}, type=${type}`);
+  const rows = parseCsv(csvText);
+  if (rows.length < 2) throw new Error("CSV file is empty or invalid");
+
+  const headers = rows[0].map(h => h.trim());
   const cols = { in: [], out: [], img: [] };
   headers.forEach(h => {
     if (h.startsWith('in:')) cols.in.push(h);
@@ -23,11 +132,10 @@ export const createDataset = async (id, name, type, csvText, zipObject = null, o
   });
   console.log(`Columns: in=${cols.in.length}, out=${cols.out.length}, img=${cols.img.length}`);
 
-  const parsedData = await Promise.all(lines.slice(1).map(async (line, idx) => {
-    const values = line.split(',').map(v => v.trim());
+  const parsedData = await Promise.all(rows.slice(1).map(async (values, idx) => {
     const row = { id: idx };
     await Promise.all(headers.map(async (header, i) => {
-      let val = values[i];
+      let val = values[i] ?? '';
       if (header.startsWith('img:') && val) {
          const originalFileName = val.split('/').pop();
          row[`_imgName_${header}`] = originalFileName;
@@ -48,9 +156,11 @@ export const createDataset = async (id, name, type, csvText, zipObject = null, o
                      onAddObjectUrl(val);
                  }
              }
+         } else {
+             val = resolveImageValue(val, options);
          }
       }
-      row[header] = isNaN(Number(val)) ? val : Number(val);
+      row[header] = coerceCsvValue(val, header.startsWith('img:'));
     }));
     return row;
   }));

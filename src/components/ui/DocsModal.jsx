@@ -24,7 +24,7 @@ export const DocsModal = ({ visible, onClose }) => {
               <ul className="space-y-2 text-sm text-zinc-700">
                 <li className="flex items-start gap-2">
                   <span className="text-cyan-600 font-bold">1.</span>
-                  <span>Choose between <strong>Samples</strong> (built-in datasets) or <strong>Uploaded</strong> (your own files)</span>
+                  <span>Choose between <strong>Samples</strong>, <strong>Uploaded</strong>, or <strong>Linked</strong> CSV datasets</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-cyan-600 font-bold">2.</span>
@@ -32,7 +32,11 @@ export const DocsModal = ({ visible, onClose }) => {
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-cyan-600 font-bold">3.</span>
-                  <span>Upload your own .zip or .csv files using the Upload button</span>
+                  <span>Upload a local .zip/.csv, or paste a public CSV link and copy the generated project link</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-cyan-600 font-bold">4.</span>
+                  <span>For Google Drive images, use public file links in <strong>img:</strong> columns; the app converts common Drive share links into embeddable image URLs</span>
                 </li>
               </ul>
             </section>
